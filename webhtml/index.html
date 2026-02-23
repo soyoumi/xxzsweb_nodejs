@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>信心之树</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    @keyframes fall {
+      0% {
+        transform: translateY(-20px) rotate(0deg);
+        opacity: 0;
+      }
+      10% {
+        opacity: 1;
+      }
+      90% {
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(100vh) rotate(720deg);
+        opacity: 0;
+      }
+    }
+    
+    .animate-fall {
+      animation: fall linear infinite;
+    }
+    
+    @keyframes pulse {
+      0%, 100% {
+        opacity: 1;
+      }
+      50% {
+        opacity: 0.7;
+      }
+    }
+    
+    .animate-pulse {
+      animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    
+    .dialog-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+    }
+    
+    .sheet-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 40;
+    }
+    
+    .sheet-content {
+      position: fixed;
+      right: 0;
+      top: 0;
+      height: 100%;
+      width: 100%;
+      max-width: 500px;
+      background: white;
+      z-index: 50;
+      transform: translateX(0);
+      transition: transform 0.3s ease;
+    }
+    
+    .hidden {
+      display: none !important;
+    }
+    
+    .scroll-area {
+      overflow-y: auto;
+      scrollbar-width: thin;
+    }
+    
+    .scroll-area::-webkit-scrollbar {
+      width: 6px;
+    }
+    
+    .scroll-area::-webkit-scrollbar-track {
+      background: #f1f1f1;
+      border-radius: 3px;
+    }
+    
+    .scroll-area::-webkit-scrollbar-thumb {
+      background: #888;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body>
+  <div class="min-h-screen w-full bg-gradient-to-b from-sky-300 via-sky-200 to-green-200">
+    <div id="falling-leaves" class="fixed inset-0 pointer-events-none overflow-hidden z-10"></div>
+    
+    <div class="fixed inset-0 overflow-hidden pointer-events-none">
+      <div class="absolute top-8 left-8 w-40 h-20 bg-white/70 rounded-full blur-xl animate-pulse" style="animation-duration: 4s;"></div>
+      <div class="absolute top-16 left-16 w-28 h-14 bg-white/60 rounded-full blur-lg"></div>
+      <div class="absolute top-6 right-16 w-48 h-20 bg-white/70 rounded-full blur-xl animate-pulse" style="animation-duration: 5s;"></div>
+      <div class="absolute top-12 right-24 w-32 h-16 bg-white/60 rounded-full blur-lg"></div>
+      <div class="absolute top-28 left-1/3 w-44 h-18 bg-white/50 rounded-full blur-xl animate-pulse" style="animation-duration: 6s;"></div>
+    </div>
+    
+    <div class="fixed top-4 right-4 z-50">
+      <button id="admin-btn" class="bg-white/90 hover:bg-white shadow-lg border-2 border-green-500/40 text-green-700 hover:text-green-800 hover:border-green-500 transition-all px-4 py-2 rounded-lg font-medium flex items-center gap-2">
+        <i data-lucide="lock" class="w-4 h-4"></i>
+        管理员
+      </button>
+    </div>
+    
+    <div class="fixed top-4 left-4 z-50">
+      <div class="bg-white/90 rounded-xl px-4 py-2 shadow-lg border border-green-500/30">
+        <div class="text-green-800 font-semibold flex items-center gap-2">
+          <span class="text-2xl">🍎</span>
+          <span>共 <span id="fruit-count">0</span> 颗果实</span>
+        </div>
+      </div>
+    </div>
+    
+    <div class="relative z-20 pt-20 pb-8 px-4">
+      <div class="flex items-center justify-center">
+        <div class="relative w-full max-w-2xl">
+          <svg id="tree-svg" viewBox="-5 -5 110 110" class="w-full h-auto" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <linearGradient id="trunkGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#4E342E" />
+                <stop offset="20%" stop-color="#6D4C41" />
+                <stop offset="50%" stop-color="#8D6E63" />
+                <stop offset="80%" stop-color="#6D4C41" />
+                <stop offset="100%" stop-color="#4E342E" />
+              </linearGradient>
+              <linearGradient id="branchGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#5D4037" />
+                <stop offset="50%" stop-color="#795548" />
+                <stop offset="100%" stop-color="#5D4037" />
+              </linearGradient>
+              <radialGradient id="crownGradient" cx="50%" cy="40%" r="60%">
+                <stop offset="0%" stop-color="#81C784" />
+                <stop offset="40%" stop-color="#66BB6A" />
+                <stop offset="70%" stop-color="#4CAF50" />
+                <stop offset="100%" stop-color="#388E3C" />
+              </radialGradient>
+              <radialGradient id="leafDarkGradient" cx="30%" cy="30%" r="70%">
+                <stop offset="0%" stop-color="#66BB6A" />
+                <stop offset="100%" stop-color="#2E7D32" />
+              </radialGradient>
+              <radialGradient id="leafLightGradient" cx="70%" cy="30%" r="70%">
+                <stop offset="0%" stop-color="#A5D6A7" />
+                <stop offset="100%" stop-color="#66BB6A" />
+              </radialGradient>
+              <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+                <feDropShadow dx="1" dy="2" stdDeviation="1.5" flood-opacity="0.25" />
+              </filter>
+              <filter id="fruitGlow" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="0.3" result="glow" />
+                <feMerge>
+                  <feMergeNode in="glow" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+
+            <path d="M44 52 L42 85 Q42 87 44 87 L56 87 Q58 87 58 85 L56 52 Z" fill="url(#trunkGradient)" />
+            <path d="M47 52 L46 85 Q46 86 47 86 L49 86 Q49 86 49 85 L49 52 Z" fill="#8D6E63" opacity="0.5" />
+            <rect x="45" y="58" width="3" height="4" rx="1" fill="#3E2723" opacity="0.3" />
+            <rect x="52" y="62" width="2" height="3" rx="0.5" fill="#3E2723" opacity="0.25" />
+            <rect x="46" y="70" width="4" height="3" rx="1" fill="#3E2723" opacity="0.3" />
+            <rect x="51" y="75" width="3" height="4" rx="1" fill="#3E2723" opacity="0.25" />
+            <ellipse cx="50" cy="87" rx="8" ry="2" fill="#4E342E" />
+
+            <path d="M45 55 Q38 48 30 44" fill="none" stroke="#6D4C41" stroke-width="3" stroke-linecap="round" />
+            <path d="M30 44 Q24 42 18 40" fill="none" stroke="#795548" stroke-width="2" stroke-linecap="round" />
+            
+            <path d="M46 50 Q40 44 34 36" fill="none" stroke="#6D4C41" stroke-width="2.5" stroke-linecap="round" />
+            <path d="M34 36 Q30 32 26 28" fill="none" stroke="#795548" stroke-width="1.5" stroke-linecap="round" />
+
+            <path d="M55 55 Q62 48 70 44" fill="none" stroke="#6D4C41" stroke-width="3" stroke-linecap="round" />
+            <path d="M70 44 Q76 42 82 40" fill="none" stroke="#795548" stroke-width="2" stroke-linecap="round" />
+            
+            <path d="M54 50 Q60 44 66 36" fill="none" stroke="#6D4C41" stroke-width="2.5" stroke-linecap="round" />
+            <path d="M66 36 Q70 32 74 28" fill="none" stroke="#795548" stroke-width="1.5" stroke-linecap="round" />
+
+            <path d="M50 45 Q50 38 50 28" fill="none" stroke="#6D4C41" stroke-width="2.5" stroke-linecap="round" />
+            <path d="M50 32 Q47 28 44 24" fill="none" stroke="#795548" stroke-width="1.5" stroke-linecap="round" />
+            <path d="M50 32 Q53 28 56 24" fill="none" stroke="#795548" stroke-width="1.5" stroke-linecap="round" />
+
+            <path d="M8 48 L8 32 Q8 0 50 0 Q92 0 92 32 L92 48 Q92 52 50 52 Q8 52 8 48 Z" fill="url(#crownGradient)" filter="url(#softShadow)" />
+
+            <ellipse cx="50" cy="14" rx="26" ry="18" fill="#66BB6A" />
+            <ellipse cx="50" cy="8" rx="16" ry="11" fill="#81C784" />
+            <ellipse cx="36" cy="12" rx="12" ry="9" fill="#4CAF50" />
+            <ellipse cx="64" cy="12" rx="12" ry="9" fill="#4CAF50" />
+            
+            <ellipse cx="18" cy="34" rx="16" ry="13" fill="url(#leafDarkGradient)" />
+            <ellipse cx="12" cy="26" rx="10" ry="8" fill="#4CAF50" />
+            <ellipse cx="24" cy="20" rx="12" ry="10" fill="#66BB6A" />
+            
+            <ellipse cx="82" cy="34" rx="16" ry="13" fill="url(#leafDarkGradient)" />
+            <ellipse cx="88" cy="26" rx="10" ry="8" fill="#4CAF50" />
+            <ellipse cx="76" cy="20" rx="12" ry="10" fill="#66BB6A" />
+            
+            <ellipse cx="42" cy="26" rx="14" ry="10" fill="url(#leafLightGradient)" opacity="0.7" />
+            <ellipse cx="58" cy="28" rx="12" ry="9" fill="#81C784" opacity="0.6" />
+
+            <path d="M16 38 Q12 36 8 34" fill="none" stroke="#795548" stroke-width="1.5" stroke-linecap="round" />
+            <path d="M18 36 Q14 32 10 30" fill="none" stroke="#795548" stroke-width="1" stroke-linecap="round" />
+            
+            <path d="M84 38 Q88 36 92 34" fill="none" stroke="#795548" stroke-width="1.5" stroke-linecap="round" />
+            <path d="M82 36 Q86 32 90 30" fill="none" stroke="#795548" stroke-width="1" stroke-linecap="round" />
+
+            <path d="M42 10 Q38 6 34 4" fill="none" stroke="#795548" stroke-width="1" stroke-linecap="round" />
+            <path d="M58 10 Q62 6 66 4" fill="none" stroke="#795548" stroke-width="1" stroke-linecap="round" />
+
+            <ellipse cx="8" cy="42" rx="9" ry="7" fill="#388E3C" />
+            <ellipse cx="14" cy="46" rx="7" ry="5" fill="#43A047" />
+            
+            <ellipse cx="92" cy="42" rx="9" ry="7" fill="#388E3C" />
+            <ellipse cx="86" cy="46" rx="7" ry="5" fill="#43A047" />
+            
+            <ellipse cx="32" cy="6" rx="8" ry="6" fill="#43A047" />
+            <ellipse cx="68" cy="6" rx="8" ry="6" fill="#43A047" />
+            
+            <ellipse cx="35" cy="48" rx="12" ry="6" fill="#43A047" />
+            <ellipse cx="65" cy="48" rx="12" ry="6" fill="#43A047" />
+            <ellipse cx="50" cy="50" rx="10" ry="5" fill="#388E3C" />
+
+            <g id="fruits-group"></g>
+          </svg>
+        </div>
+      </div>
+
+      <div class="text-center px-4 pb-6">
+        <h1 class="text-4xl md:text-5xl font-bold drop-shadow-lg flex items-center justify-center gap-3" style="color: #1B5E20; text-shadow: 2px 2px 8px rgba(255,255,255,0.6);">
+          🌳
+          信心之树
+          🌳
+        </h1>
+        <p class="mt-2 text-lg md:text-xl text-green-800/90 font-medium drop-shadow-md">
+          每一颗果实，都是信心的见证
+        </p>
+        <div class="flex items-center justify-center gap-2 mt-1 text-green-700/70">
+          ✨
+          <span class="text-sm">记录生命中的每一个信心时刻</span>
+          ✨
+        </div>
+      </div>
+
+      <div class="px-4 pb-8">
+        <div class="max-w-4xl mx-auto flex flex-col md:flex-row gap-4 justify-center items-stretch">
+          <div class="flex-1 bg-white/95 rounded-2xl p-4 shadow-xl border border-green-200">
+            <h3 class="text-sm font-bold text-green-800 mb-3 flex items-center gap-2">
+              🎨
+              果实颜色含义
+            </h3>
+            <div class="space-y-2">
+              <div class="flex items-center gap-2 text-sm">
+                <div class="w-5 h-5 rounded-full shadow-md flex-shrink-0 ring-1 ring-white" style="background-color: #3D9940;"></div>
+                <span class="font-semibold min-w-14" style="color: #3D9940;">青果绿</span>
+                <span class="text-gray-600 text-xs leading-tight">初生期，信心刚建立的时期</span>
+              </div>
+              <div class="flex items-center gap-2 text-sm">
+                <div class="w-5 h-5 rounded-full shadow-md flex-shrink-0 ring-1 ring-white" style="background-color: #99B33D;"></div>
+                <span class="font-semibold min-w-14" style="color: #99B33D;">青黄</span>
+                <span class="text-gray-600 text-xs leading-tight">执行期，信心考验执行期</span>
+              </div>
+              <div class="flex items-center gap-2 text-sm">
+                <div class="w-5 h-5 rounded-full shadow-md flex-shrink-0 ring-1 ring-white" style="background-color: #E6A632;"></div>
+                <span class="font-semibold min-w-14" style="color: #E6A632;">橙黄</span>
+                <span class="text-gray-600 text-xs leading-tight">固守期，信心需要固守的时期</span>
+              </div>
+              <div class="flex items-center gap-2 text-sm">
+                <div class="w-5 h-5 rounded-full shadow-md flex-shrink-0 ring-1 ring-white" style="background-color: #FF6633;"></div>
+                <span class="font-semibold min-w-14" style="color: #FF6633;">橙红</span>
+                <span class="text-gray-600 text-xs leading-tight">待熟期，信心待成熟</span>
+              </div>
+              <div class="flex items-center gap-2 text-sm">
+                <div class="w-5 h-5 rounded-full shadow-md flex-shrink-0 ring-1 ring-white" style="background-color: #CC0F0F;"></div>
+                <span class="font-semibold min-w-14" style="color: #CC0F0F;">成熟红</span>
+                <span class="text-gray-600 text-xs leading-tight">成熟期，信心已经成功！</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="hint-box" class="bg-green-100/90 rounded-2xl px-6 py-4 shadow-lg border border-green-300 flex items-center justify-center hidden">
+            <p class="text-sm text-green-700 flex items-center gap-2">
+              <span class="text-xl">💡</span>
+              点击树上的果实查看详情
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="empty-hint" class="fixed inset-0 flex items-center justify-center z-30 pointer-events-none hidden">
+      <div class="bg-white/90 rounded-2xl p-8 shadow-xl text-center max-w-sm mx-4 pointer-events-auto">
+        <div class="text-6xl mb-4">🌱</div>
+        <h3 class="text-xl font-bold text-green-800 mb-2">信心之树等待成长</h3>
+        <p class="text-gray-600 mb-4">
+          目前还没有信心果实，请以管理员身份添加您的第一颗信心见证。
+        </p>
+        <p class="text-sm text-green-600">
+          点击右上角「管理员」按钮开始
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div id="password-dialog" class="dialog-overlay hidden">
+    <div class="bg-white/95 backdrop-blur rounded-lg p-6 max-w-sm w-full mx-4">
+      <div class="flex items-center gap-2 text-green-700 mb-4">
+        <i data-lucide="lock" class="w-5 h-5"></i>
+        <h2 class="text-xl font-bold">管理员验证</h2>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="text-green-700 block mb-2">请输入管理员密码</label>
+          <input id="password-input" type="password" placeholder="输入密码..." class="w-full px-3 py-2 border border-green-300 rounded-lg focus:border-green-500 focus:ring-2 focus:ring-green-500/20">
+        </div>
+        <div class="flex justify-end gap-2">
+          <button id="cancel-password-btn" class="px-4 py-2 border border-green-300 rounded-lg text-green-700 hover:bg-green-50">取消</button>
+          <button id="submit-password-btn" class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg">确认</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="detail-dialog" class="dialog-overlay hidden">
+    <div class="bg-white/95 backdrop-blur rounded-lg p-6 max-w-md w-full mx-4">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2 text-green-700">
+          <span class="text-2xl">🍎</span>
+          <h2 class="text-xl font-bold">信心果实详情</h2>
+        </div>
+        <button id="close-detail-btn" class="p-2 hover:bg-gray-100 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="detail-content" class="space-y-4"></div>
+    </div>
+  </div>
+
+  <div id="sheet-overlay" class="sheet-overlay hidden"></div>
+  <div id="admin-sheet" class="sheet-content hidden" style="transform: translateX(100%);">
+    <div class="h-full flex flex-col bg-white/95 backdrop-blur">
+      <div class="p-6 pb-0">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2 text-green-700">
+            <i data-lucide="settings" class="w-5 h-5"></i>
+            <h2 class="text-xl font-bold">果实管理</h2>
+          </div>
+          <button id="close-sheet-btn" class="p-2 hover:bg-gray-100 rounded-lg">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+      
+      <div class="flex-1 overflow-hidden flex flex-col mt-4 p-6 pt-0">
+        <div class="flex gap-2 mb-4">
+          <button id="add-fruit-btn" class="flex-1 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white px-4 py-2 rounded-lg shadow-lg flex items-center justify-center gap-2">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            添加果实
+          </button>
+          <button id="export-btn" class="px-4 py-2 border border-green-300 rounded-lg text-green-700 hover:bg-green-50 flex items-center gap-2">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            导出
+          </button>
+          <button id="import-btn" class="px-4 py-2 border border-blue-300 rounded-lg text-blue-700 hover:bg-blue-50 flex items-center gap-2">
+            <i data-lucide="upload" class="w-4 h-4"></i>
+            导入
+          </button>
+          <input id="file-input" type="file" accept=".json" class="hidden">
+        </div>
+
+        <div id="edit-form" class="bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl p-4 mb-4 border border-green-200 shadow-inner hidden">
+          <h3 id="form-title" class="font-bold text-green-800 mb-3 flex items-center gap-2">🌱 添加新果实</h3>
+          <div class="space-y-3">
+            <div>
+              <label class="text-green-700 block mb-1">日期</label>
+              <input id="form-date" type="date" class="w-full px-3 py-2 border border-green-300 rounded-lg focus:border-green-500">
+            </div>
+            <div>
+              <label class="text-green-700 block mb-1">内容</label>
+              <textarea id="form-content" placeholder="请输入信心见证内容..." rows="4" class="w-full px-3 py-2 border border-green-300 rounded-lg focus:border-green-500 resize-none"></textarea>
+            </div>
+            <div>
+              <label class="text-green-700 block mb-2">颜色阶段</label>
+              <div id="color-buttons" class="grid grid-cols-5 gap-3"></div>
+              <p id="color-description" class="text-sm text-green-700 mt-2 bg-white/80 rounded-lg px-3 py-2"></p>
+            </div>
+            <div class="flex gap-2 pt-2">
+              <button id="save-fruit-btn" class="flex-1 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg flex items-center justify-center gap-2">
+                <i data-lucide="check" class="w-4 h-4"></i>
+                保存
+              </button>
+              <button id="cancel-edit-btn" class="flex-1 border border-green-300 rounded-lg text-green-700 hover:bg-green-50 px-4 py-2 flex items-center justify-center gap-2">
+                <i data-lucide="x" class="w-4 h-4"></i>
+                取消
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex-1 overflow-hidden">
+          <h3 class="font-bold text-gray-700 mb-3 flex items-center gap-2">
+            <span class="text-lg">📋</span>
+            所有果实 <span id="list-count" class="text-green-600">(0)</span>
+          </h3>
+          <div id="fruit-list" class="scroll-area h-full pr-2" style="max-height: calc(100vh - 280px);"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2"></div>
+
+  <script>
+    const STORAGE_KEY = 'faith_tree_fruits';
+    const ADMIN_PASSWORD = 'faith2024';
+    const FRUIT_COLORS = [
+      { value: '#3D9940', name: '青果绿', description: '初生期，信心刚建立的时期' },
+      { value: '#99B33D', name: '青黄', description: '执行期，信心考验执行期' },
+      { value: '#E6A632', name: '橙黄', description: '固守期，信心需要固守的时期' },
+      { value: '#FF6633', name: '橙红', description: '待熟期，信心待成熟' },
+      { value: '#CC0F0F', name: '成熟红', description: '成熟期，信心已经成功！' }
+    ];
+
+    const branchAreas = [
+      { xMin: 12, xMax: 28, yMin: 28, yMax: 42 },
+      { xMin: 8, xMax: 22, yMin: 18, yMax: 32 },
+      { xMin: 20, xMax: 38, yMin: 10, yMax: 22 },
+      { xMin: 72, xMax: 88, yMin: 28, yMax: 42 },
+      { xMin: 78, xMax: 92, yMin: 18, yMax: 32 },
+      { xMin: 62, xMax: 80, yMin: 10, yMax: 22 },
+      { xMin: 36, xMax: 64, yMin: 6, yMax: 18 },
+      { xMin: 30, xMax: 48, yMin: 20, yMax: 32 },
+      { xMin: 52, xMax: 70, yMin: 20, yMax: 32 },
+      { xMin: 40, xMax: 60, yMin: 32, yMax: 44 },
+    ];
+
+    let fruits = [];
+    let isAdmin = false;
+    let editingFruit = null;
+    let selectedColorIndex = 2;
+
+    function generateId() {
+      return `fruit_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    }
+
+    function readFruitsFromStorage() {
+      try {
+        const data = localStorage.getItem(STORAGE_KEY);
+        if (data) {
+          return JSON.parse(data);
+        }
+        return [];
+      } catch (error) {
+        console.error('Error reading from localStorage:', error);
+        return [];
+      }
+    }
+
+    function writeFruitsToStorage(fruits) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(fruits));
+      } catch (error) {
+        console.error('Error writing to localStorage:', error);
+        throw error;
+      }
+    }
+
+    function getFruitPosition(fruit, index) {
+      const area = branchAreas[index % branchAreas.length];
+      const seed = fruit.id.charCodeAt(fruit.id.length - 1) / 100;
+      const seed2 = fruit.id.charCodeAt(fruit.id.length - 2) / 100;
+      return {
+        x: area.xMin + seed * (area.xMax - area.xMin),
+        y: area.yMin + seed2 * (area.yMax - area.yMin),
+      };
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = `px-4 py-3 rounded-lg shadow-lg ${type === 'success' ? 'bg-green-600 text-white' : 'bg-red-600 text-white'}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateX(100%)';
+        toast.style.transition = 'all 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    function renderFruits() {
+      const fruitsGroup = document.getElementById('fruits-group');
+      fruitsGroup.innerHTML = '';
+      
+      fruits.forEach((fruit, index) => {
+        const pos = getFruitPosition(fruit, index);
+        const color = FRUIT_COLORS[fruit.colorIndex];
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.style.cursor = 'pointer';
+        g.style.filter = 'url(#fruitGlow)';
+        g.innerHTML = `
+          <animateTransform
+            attributeName="transform"
+            type="rotate"
+            values="${-3 + index % 3} ${pos.x} ${pos.y};${3 + index % 3} ${pos.x} ${pos.y};${-3 + index % 3} ${pos.x} ${pos.y}"
+            dur="${3 + index * 0.2}s"
+            repeatCount="indefinite"
+          />
+          <ellipse cx="${pos.x}" cy="${pos.y + 4}" rx="4.5" ry="2" fill="rgba(0,0,0,0.15)" />
+          <circle cx="${pos.x}" cy="${pos.y}" r="5" fill="${color.value}" 
+            style="stroke: rgba(255,255,255,0.4); stroke-width: 0.8; cursor: pointer;"
+            class="fruit-circle" />
+          <circle cx="${pos.x - 1.5}" cy="${pos.y - 2}" r="1.8" fill="rgba(255,255,255,0.5)" />
+          <path d="M${pos.x} ${pos.y - 5} Q${pos.x + 1.5} ${pos.y - 7} ${pos.x + 3} ${pos.y - 6}" 
+            fill="none" stroke="#5D4037" stroke-width="0.6" />
+          <ellipse cx="${pos.x + 4}" cy="${pos.y - 6}" rx="2" ry="1" fill="#66BB6A" 
+            transform="rotate(20 ${pos.x + 4} ${pos.y - 6})" />
+        `;
+        g.addEventListener('click', () => showFruitDetail(fruit));
+        fruitsGroup.appendChild(g);
+      });
+
+      document.getElementById('fruit-count').textContent = fruits.length;
+      document.getElementById('list-count').textContent = `(${fruits.length})`;
+      
+      const hintBox = document.getElementById('hint-box');
+      const emptyHint = document.getElementById('empty-hint');
+      if (fruits.length > 0) {
+        hintBox.classList.remove('hidden');
+        emptyHint.classList.add('hidden');
+      } else {
+        hintBox.classList.add('hidden');
+        emptyHint.classList.remove('hidden');
+      }
+    }
+
+    function renderFruitList() {
+      const list = document.getElementById('fruit-list');
+      if (fruits.length === 0) {
+        list.innerHTML = `
+          <div class="text-center text-gray-500 py-12 bg-gray-50 rounded-xl">
+            <div class="text-5xl mb-3">🌱</div>
+            <p class="font-medium">暂无果实</p>
+            <p class="text-sm mt-1">点击上方按钮添加第一个信心果实</p>
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = fruits.map(fruit => {
+        const color = FRUIT_COLORS[fruit.colorIndex];
+        const truncatedContent = fruit.content.length > 30 
+          ? fruit.content.substring(0, 30) + '...' 
+          : fruit.content;
+        return `
+          <div class="flex items-center gap-3 p-3 bg-white rounded-xl border border-green-100 hover:shadow-lg hover:border-green-300 transition-all cursor-pointer fruit-item" data-id="${fruit.id}">
+            <div class="w-10 h-10 rounded-full flex-shrink-0 shadow-md ring-2 ring-white" style="background-color: ${color.value};"></div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xs border border-green-300 text-green-700 px-2 py-0.5 rounded">${fruit.date}</span>
+                <span class="text-xs font-semibold" style="color: ${color.value};">${color.name}</span>
+              </div>
+              <p class="text-sm text-gray-700 mt-1.5 leading-relaxed">${truncatedContent}</p>
+            </div>
+            <div class="flex gap-1 flex-shrink-0">
+              <button class="delete-btn px-2 py-1 border border-red-200 rounded text-red-500 hover:bg-red-50 hover:text-red-700 hover:border-red-300 text-sm flex items-center gap-1" data-id="${fruit.id}">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                删除
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+
+      document.querySelectorAll('.fruit-item').forEach(item => {
+        item.addEventListener('click', (e) => {
+          if (!e.target.closest('.delete-btn')) {
+            const id = item.dataset.id;
+            const fruit = fruits.find(f => f.id === id);
+            startEditFruit(fruit);
+          }
+        });
+      });
+
+      document.querySelectorAll('.delete-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const id = btn.dataset.id;
+          deleteFruit(id);
+        });
+      });
+    }
+
+    function renderColorButtons() {
+      const container = document.getElementById('color-buttons');
+      container.innerHTML = FRUIT_COLORS.map((color, index) => `
+        <button class="color-btn relative aspect-square rounded-full transition-all hover:scale-110 shadow-md ${selectedColorIndex === index ? 'ring-4 ring-offset-2 ring-green-500 scale-110' : ''}" 
+          style="background-color: ${color.value};"
+          data-index="${index}"
+          title="${color.name}">
+          ${selectedColorIndex === index ? '<i data-lucide="check" class="absolute inset-0 m-auto w-5 h-5 text-white drop-shadow-lg"></i>' : ''}
+        </button>
+      `).join('');
+
+      updateColorDescription();
+
+      document.querySelectorAll('.color-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedColorIndex = parseInt(btn.dataset.index);
+          renderColorButtons();
+        });
+      });
+
+      lucide.createIcons();
+    }
+
+    function updateColorDescription() {
+      const color = FRUIT_COLORS[selectedColorIndex];
+      document.getElementById('color-description').innerHTML = 
+        `<span class="font-semibold">${color.name}</span> - ${color.description}`;
+    }
+
+    function showFruitDetail(fruit) {
+      const color = FRUIT_COLORS[fruit.colorIndex];
+      document.getElementById('detail-content').innerHTML = `
+        <div class="flex items-center gap-4 p-4 bg-gradient-to-br from-green-50 to-green-100 rounded-xl">
+          <div class="w-14 h-14 rounded-full shadow-lg flex items-center justify-center text-white text-3xl ring-4 ring-white" style="background-color: ${color.value};">
+            🍎
+          </div>
+          <div>
+            <p class="font-bold text-lg" style="color: ${color.value};">${color.name}</p>
+            <p class="text-sm text-gray-600">${color.description}</p>
+          </div>
+        </div>
+        <div class="h-px bg-green-200"></div>
+        <div class="flex items-center gap-3 text-gray-700 bg-gray-50 rounded-lg px-4 py-3">
+          📅
+          <span class="font-medium">日期：</span>
+          <span class="font-semibold text-green-700">${fruit.date}</span>
+        </div>
+        <div>
+          <p class="font-semibold text-gray-700 mb-2 flex items-center gap-2">
+            <span class="text-lg">📝</span>
+            信心内容：
+          </p>
+          <div class="bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl p-4 border border-green-200">
+            <p class="text-gray-800 leading-relaxed whitespace-pre-wrap text-base">${fruit.content}</p>
+          </div>
+        </div>
+      `;
+      document.getElementById('detail-dialog').classList.remove('hidden');
+    }
+
+    function startAddFruit() {
+      editingFruit = {};
+      document.getElementById('form-date').value = new Date().toISOString().split('T')[0];
+      document.getElementById('form-content').value = '';
+      selectedColorIndex = 2;
+      document.getElementById('form-title').innerHTML = '🌱 添加新果实';
+      document.getElementById('edit-form').classList.remove('hidden');
+      renderColorButtons();
+    }
+
+    function startEditFruit(fruit) {
+      editingFruit = fruit;
+      document.getElementById('form-date').value = fruit.date;
+      document.getElementById('form-content').value = fruit.content;
+      selectedColorIndex = fruit.colorIndex;
+      document.getElementById('form-title').innerHTML = '✏️ 编辑果实';
+      document.getElementById('edit-form').classList.remove('hidden');
+      renderColorButtons();
+    }
+
+    function saveFruit() {
+      const date = document.getElementById('form-date').value;
+      const content = document.getElementById('form-content').value.trim();
+      
+      if (!content) {
+        showToast('请填写内容', 'error');
+        return;
+      }
+
+      if (editingFruit && editingFruit.id) {
+        fruits = fruits.map(fruit => {
+          if (fruit.id === editingFruit.id) {
+            return {
+              ...fruit,
+              date,
+              content,
+              colorIndex: selectedColorIndex,
+              updatedAt: new Date().toISOString(),
+            };
+          }
+          return fruit;
+        });
+        showToast('果实更新成功');
+      } else {
+        const now = new Date().toISOString();
+        const newFruit = {
+          id: generateId(),
+          date: date || now.split('T')[0],
+          content,
+          colorIndex: selectedColorIndex,
+          createdAt: now,
+          updatedAt: now,
+        };
+        fruits = [...fruits, newFruit];
+        showToast('果实添加成功');
+      }
+
+      writeFruitsToStorage(fruits);
+      renderFruits();
+      renderFruitList();
+      editingFruit = null;
+      document.getElementById('edit-form').classList.add('hidden');
+    }
+
+    function deleteFruit(id) {
+      if (!confirm('确定要删除这个信心果实吗？')) return;
+      
+      fruits = fruits.filter(fruit => fruit.id !== id);
+      writeFruitsToStorage(fruits);
+      renderFruits();
+      renderFruitList();
+      if (editingFruit && editingFruit.id === id) {
+        editingFruit = null;
+        document.getElementById('edit-form').classList.add('hidden');
+      }
+      showToast('果实已删除');
+    }
+
+    function exportFruits() {
+      if (fruits.length === 0) {
+        showToast('没有果实可导出', 'error');
+        return;
+      }
+      
+      const dataStr = JSON.stringify(fruits, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `信心果实_${new Date().toISOString().split('T')[0]}.json`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast(`已导出 ${fruits.length} 个果实`);
+    }
+
+    function importFruits(file) {
+      if (!file) return;
+      
+      if (!file.name.endsWith('.json')) {
+        showToast('请选择JSON文件', 'error');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const importedData = JSON.parse(e.target.result);
+          
+          if (!Array.isArray(importedData)) {
+            showToast('JSON格式错误：需要数组格式', 'error');
+            return;
+          }
+
+          const validFruits = [];
+          for (const item of importedData) {
+            if (
+              typeof item === 'object' &&
+              typeof item.date === 'string' &&
+              typeof item.content === 'string' &&
+              typeof item.colorIndex === 'number' &&
+              item.colorIndex >= 0 &&
+              item.colorIndex <= 4
+            ) {
+              validFruits.push({
+                id: item.id || generateId(),
+                date: item.date,
+                content: item.content,
+                colorIndex: item.colorIndex,
+                createdAt: item.createdAt || new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+              });
+            }
+          }
+
+          if (validFruits.length === 0) {
+            showToast('没有有效的果实数据', 'error');
+            return;
+          }
+
+          const shouldReplace = confirm(`发现 ${validFruits.length} 个有效果实。\n\n点击"确定"替换现有数据\n点击"取消"追加到现有数据`);
+
+          if (shouldReplace) {
+            fruits = validFruits;
+            showToast(`已导入 ${validFruits.length} 个果实（替换模式）`);
+          } else {
+            fruits = [...fruits, ...validFruits];
+            showToast(`已追加 ${validFruits.length} 个果实`);
+          }
+
+          writeFruitsToStorage(fruits);
+          renderFruits();
+          renderFruitList();
+        } catch (error) {
+          console.error('Import error:', error);
+          showToast('导入失败：JSON解析错误', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function initFallingLeaves() {
+      const container = document.getElementById('falling-leaves');
+      const leaves = Array.from({ length: 12 }, (_, i) => ({
+        id: i,
+        left: Math.random() * 100,
+        delay: Math.random() * 10,
+        duration: 15 + Math.random() * 10,
+        size: 12 + Math.random() * 8,
+        rotation: Math.random() * 360,
+      }));
+
+      container.innerHTML = leaves.map(leaf => `
+        <div class="absolute animate-fall" style="left: ${leaf.left}%; animation-delay: ${leaf.delay}s; animation-duration: ${leaf.duration}s;">
+          <i data-lucide="leaf" class="text-green-600/40" style="width: ${leaf.size}px; height: ${leaf.size}px; transform: rotate(${leaf.rotation}deg);"></i>
+        </div>
+      `).join('');
+
+      lucide.createIcons();
+    }
+
+    function updateAdminButton() {
+      const btn = document.getElementById('admin-btn');
+      if (isAdmin) {
+        btn.innerHTML = '<i data-lucide="unlock" class="w-4 h-4"></i> 管理面板';
+      } else {
+        btn.innerHTML = '<i data-lucide="lock" class="w-4 h-4"></i> 管理员';
+      }
+      lucide.createIcons();
+    }
+
+    function openAdminPanel() {
+      if (isAdmin) {
+        document.getElementById('sheet-overlay').classList.remove('hidden');
+        document.getElementById('admin-sheet').classList.remove('hidden');
+        document.getElementById('admin-sheet').style.transform = 'translateX(0)';
+      } else {
+        document.getElementById('password-dialog').classList.remove('hidden');
+        document.getElementById('password-input').focus();
+      }
+    }
+
+    function closeAdminSheet() {
+      document.getElementById('admin-sheet').style.transform = 'translateX(100%)';
+      setTimeout(() => {
+        document.getElementById('admin-sheet').classList.add('hidden');
+        document.getElementById('sheet-overlay').classList.add('hidden');
+      }, 300);
+    }
+
+    function init() {
+      fruits = readFruitsFromStorage();
+      initFallingLeaves();
+      renderFruits();
+      renderFruitList();
+
+      document.getElementById('admin-btn').addEventListener('click', openAdminPanel);
+
+      document.getElementById('cancel-password-btn').addEventListener('click', () => {
+        document.getElementById('password-dialog').classList.add('hidden');
+        document.getElementById('password-input').value = '';
+      });
+
+      document.getElementById('submit-password-btn').addEventListener('click', () => {
+        const password = document.getElementById('password-input').value;
+        if (password === ADMIN_PASSWORD) {
+          isAdmin = true;
+          updateAdminButton();
+          document.getElementById('password-dialog').classList.add('hidden');
+          document.getElementById('password-input').value = '';
+          showToast('管理员登录成功');
+          openAdminPanel();
+        } else {
+          showToast('密码错误', 'error');
+        }
+      });
+
+      document.getElementById('password-input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          document.getElementById('submit-password-btn').click();
+        }
+      });
+
+      document.getElementById('close-detail-btn').addEventListener('click', () => {
+        document.getElementById('detail-dialog').classList.add('hidden');
+      });
+
+      document.getElementById('detail-dialog').addEventListener('click', (e) => {
+        if (e.target === document.getElementById('detail-dialog')) {
+          document.getElementById('detail-dialog').classList.add('hidden');
+        }
+      });
+
+      document.getElementById('close-sheet-btn').addEventListener('click', closeAdminSheet);
+      document.getElementById('sheet-overlay').addEventListener('click', closeAdminSheet);
+
+      document.getElementById('add-fruit-btn').addEventListener('click', startAddFruit);
+
+      document.getElementById('cancel-edit-btn').addEventListener('click', () => {
+        editingFruit = null;
+        document.getElementById('edit-form').classList.add('hidden');
+      });
+
+      document.getElementById('save-fruit-btn').addEventListener('click', saveFruit);
+
+      document.getElementById('export-btn').addEventListener('click', exportFruits);
+
+      document.getElementById('import-btn').addEventListener('click', () => {
+        document.getElementById('file-input').click();
+      });
+
+      document.getElementById('file-input').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        importFruits(file);
+        e.target.value = '';
+      });
+
+      lucide.createIcons();
+    }
+
+    init();
+  </script>
+</body>
+</html>

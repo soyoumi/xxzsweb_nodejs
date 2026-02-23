@@ -1,0 +1,50 @@
+[
+  {
+    "id": "fruit_example_1",
+    "date": "2024-01-15",
+    "content": "今天在困难面前没有放弃，坚持完成了任务，感受到信心在成长。",
+    "colorIndex": 0,
+    "createdAt": "2024-01-15T08:00:00.000Z",
+    "updatedAt": "2024-01-15T08:00:00.000Z"
+  },
+  {
+    "id": "fruit_example_2",
+    "date": "2024-02-20",
+    "content": "面对挑战时，选择相信而不是怀疑，执行力的信心正在经受考验。",
+    "colorIndex": 1,
+    "createdAt": "2024-02-20T08:00:00.000Z",
+    "updatedAt": "2024-02-20T08:00:00.000Z"
+  },
+  {
+    "id": "fruit_example_3",
+    "date": "2024-03-10",
+    "content": "持续坚持正确的选择，信心需要固守，不让环境动摇内心的信念。",
+    "colorIndex": 2,
+    "createdAt": "2024-03-10T08:00:00.000Z",
+    "updatedAt": "2024-03-10T08:00:00.000Z"
+  },
+  {
+    "id": "fruit_1771227637971_ep7xr9iea",
+    "date": "2026-02-16",
+    "content": "aa",
+    "colorIndex": 2,
+    "createdAt": "2026-02-16T07:40:37.971Z",
+    "updatedAt": "2026-02-16T07:40:37.971Z"
+  },
+  {
+    "id": "fruit_1771227646256_jw6dxb3si",
+    "date": "2026-02-16",
+    "content": "bb",
+    "colorIndex": 2,
+    "createdAt": "2026-02-16T07:40:46.256Z",
+    "updatedAt": "2026-02-16T07:40:46.256Z"
+  },
+  {
+    "id": "fruit_1771227655701_ie9xqxt1g",
+    "date": "2026-02-16",
+    "content": "cc",
+    "colorIndex": 2,
+    "createdAt": "2026-02-16T07:40:55.701Z",
+    "updatedAt": "2026-02-16T07:40:55.701Z"
+  }
+]
