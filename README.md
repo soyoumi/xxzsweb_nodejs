@@ -96,7 +96,7 @@ pm2 logs xxzsweb --lines 50
 
 可以直接访问网址使用
 
-https://chat.z.ai/space/u1qnt1at5zs1-art
+https://chat.z.ai/space/t1sn913yhn00-art
 
 这个是数据存储在localStorage，只要不清空浏览器缓存就不会丢失数据，但建议导出json备份数据，避免丢失数据。
 

@@ -24,7 +24,8 @@ import {
   Sparkles,
   TreeDeciduous,
   Download,
-  Upload
+  Upload,
+  Github
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -443,8 +444,16 @@ export default function Home() {
         </Button>
       </div>
 
-      {/* 固定的果实数量 - 左上角 */}
-      <div className="fixed top-4 left-4 z-50">
+      {/* 固定的 GitHub 图标和果实数量 - 左上角 */}
+      <div className="fixed top-4 left-4 z-50 flex gap-3">
+        <a
+          href="https://github.com/soyoumi/xxzsweb_nodejs"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="bg-white/90 rounded-xl p-2 shadow-lg border border-gray-200/30 hover:bg-white hover:border-gray-400 transition-all"
+        >
+          <Github className="w-6 h-6 text-gray-700 hover:text-gray-900" />
+        </a>
         <div className="bg-white/90 rounded-xl px-4 py-2 shadow-lg border border-green-500/30">
           <div className="text-green-800 font-semibold flex items-center gap-2">
             <span className="text-2xl">🍎</span>
